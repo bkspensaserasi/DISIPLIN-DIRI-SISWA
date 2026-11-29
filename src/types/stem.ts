@@ -93,6 +93,7 @@ export interface ProblemStatement {
 
 export interface StudentCharter {
   nama: string;
+  absen: string;
   kelas: string;
   targetUtama: string;
   hariSelesai: boolean[];
@@ -122,8 +123,23 @@ export const DEFAULT_PROBLEM_STATEMENT: ProblemStatement = {
   targetAngka: 'minimal 90% hari sekolah efektif',
 };
 
+export const KELAS_OPTIONS = [
+  '7A',
+  '7B',
+  '7C',
+  '7D',
+  '7E',
+  '7F',
+  '7G',
+  '7H',
+  '7I',
+  '7J',
+  '7K',
+] as const;
+
 export const DEFAULT_CHARTER: StudentCharter = {
   nama: '',
+  absen: '',
   kelas: '7A',
   targetUtama: 'Tiba di SMPN 1 Ambulu sebelum pukul 06.35 WIB dan menuntaskan belajar fokus 25 menit setiap malam.',
   hariSelesai: [false, false, false, false, false, false, false],

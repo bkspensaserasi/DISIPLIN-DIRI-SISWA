@@ -1,9 +1,10 @@
 import { CheckCircle2, FileSpreadsheet, Printer, RotateCcw } from 'lucide-react';
-import type {
-  HabitBlueprint,
-  ProblemStatement,
-  StudentCharter,
-  TimeBudget,
+import {
+  KELAS_OPTIONS,
+  type HabitBlueprint,
+  type ProblemStatement,
+  type StudentCharter,
+  type TimeBudget,
 } from '../../types/stem';
 
 interface SimpulanWujudkanStageProps {
@@ -19,7 +20,6 @@ interface SimpulanWujudkanStageProps {
 }
 
 const DAYS_OF_WEEK = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
-const KELAS_OPTIONS = ['7A', '7B', '7C', '7D', '7E', '7F', '7G', '7H', '7I', '7J'];
 
 const STEM_CONCLUSIONS = [
   {
@@ -105,8 +105,8 @@ export function SimpulanWujudkanStage({
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div className="sm:col-span-6">
               <label htmlFor="student-name" className="block text-xs font-semibold text-slate-800 mb-1">
                 Nama Lengkap Siswa
               </label>
@@ -114,7 +114,7 @@ export function SimpulanWujudkanStage({
                 id="student-name"
                 type="text"
                 placeholder="Contoh: Ahmad Pratama"
-                value={charter.nama}
+                value={charter.nama ?? ''}
                 onChange={(e) => {
                   onCharterChange({ ...charter, nama: e.target.value });
                   onComplete();
@@ -123,13 +123,13 @@ export function SimpulanWujudkanStage({
               />
             </div>
 
-            <div>
+            <div className="sm:col-span-3">
               <label htmlFor="student-class" className="block text-xs font-semibold text-slate-800 mb-1">
                 Kelas
               </label>
               <select
                 id="student-class"
-                value={charter.kelas}
+                value={charter.kelas ?? '7A'}
                 onChange={(e) =>
                   onCharterChange({ ...charter, kelas: e.target.value })
                 }
@@ -141,6 +141,24 @@ export function SimpulanWujudkanStage({
                   </option>
                 ))}
               </select>
+            </div>
+
+            <div className="sm:col-span-3">
+              <label htmlFor="student-absen" className="block text-xs font-semibold text-slate-800 mb-1">
+                No. Absen
+              </label>
+              <input
+                id="student-absen"
+                type="text"
+                inputMode="numeric"
+                placeholder="01"
+                value={charter.absen ?? ''}
+                onChange={(e) => {
+                  onCharterChange({ ...charter, absen: e.target.value });
+                  onComplete();
+                }}
+                className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
             </div>
           </div>
 
@@ -243,8 +261,10 @@ export function SimpulanWujudkanStage({
               </h3>
             </div>
             <div className="text-right text-xs font-mono text-slate-600 tabular-nums">
-              <p>Nama: {charter.nama.trim() || '_________________________'}</p>
-              <p className="mt-0.5">Kelas: {charter.kelas}</p>
+              <p>Nama: {(charter.nama ?? '').trim() || '_________________________'}</p>
+              <p className="mt-0.5">
+                Absen: {(charter.absen ?? '').trim() || '___'} · Kelas: {charter.kelas ?? '7A'}
+              </p>
             </div>
           </div>
 

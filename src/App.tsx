@@ -97,22 +97,31 @@ export default function App() {
   const saved = loadSavedState();
   const [activeStage, setActiveStage] = useState<StageId>('pemanasan');
   const [completedStages, setCompletedStages] = useState<StageId[]>(
-    saved?.completedStages ?? []
+    Array.isArray(saved?.completedStages) ? saved.completedStages : []
   );
-  const [budget, setBudget] = useState<TimeBudget>(
-    saved?.budget ?? DEFAULT_TIME_BUDGET
-  );
-  const [blueprint, setBlueprint] = useState<HabitBlueprint>(
-    saved?.blueprint ?? DEFAULT_HABIT_BLUEPRINT
-  );
-  const [problemStatement, setProblemStatement] = useState<ProblemStatement>(
-    saved?.problemStatement ?? DEFAULT_PROBLEM_STATEMENT
-  );
-  const [charter, setCharter] = useState<StudentCharter>(
-    saved?.charter ?? DEFAULT_CHARTER
-  );
+  const [budget, setBudget] = useState<TimeBudget>({
+    ...DEFAULT_TIME_BUDGET,
+    ...(saved?.budget ?? {}),
+  });
+  const [blueprint, setBlueprint] = useState<HabitBlueprint>({
+    ...DEFAULT_HABIT_BLUEPRINT,
+    ...(saved?.blueprint ?? {}),
+  });
+  const [problemStatement, setProblemStatement] = useState<ProblemStatement>({
+    ...DEFAULT_PROBLEM_STATEMENT,
+    ...(saved?.problemStatement ?? {}),
+  });
+  const [charter, setCharter] = useState<StudentCharter>({
+    ...DEFAULT_CHARTER,
+    ...(saved?.charter ?? {}),
+    hariSelesai:
+      Array.isArray(saved?.charter?.hariSelesai) &&
+      saved.charter.hariSelesai.length === 7
+        ? saved.charter.hariSelesai
+        : DEFAULT_CHARTER.hariSelesai,
+  });
   const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>(
-    saved?.activityLog ?? []
+    Array.isArray(saved?.activityLog) ? saved.activityLog : []
   );
   const [connection, setConnection] = useState<SheetConnection | null>(
     saved?.connection ?? null
@@ -218,6 +227,7 @@ export default function App() {
               connection,
               [entry],
               charter.nama,
+              charter.absen,
               charter.kelas,
               user.email ?? '-'
             );
@@ -238,7 +248,7 @@ export default function App() {
         })();
       }
     },
-    [autoSyncAuthorized, connection, user, charter.nama, charter.kelas]
+    [autoSyncAuthorized, connection, user, charter.nama, charter.absen, charter.kelas]
   );
 
   const handleSignIn = async () => {
@@ -341,6 +351,7 @@ export default function App() {
             connection,
             pendingRows,
             charter.nama,
+            charter.absen,
             charter.kelas,
             user.email ?? '-'
           );
@@ -585,6 +596,8 @@ export default function App() {
             connection={connection}
             autoSyncAuthorized={autoSyncAuthorized}
             activityLog={activityLog}
+            charter={charter}
+            onCharterChange={setCharter}
             onSignIn={handleSignIn}
             onSignOut={handleSignOut}
             onConnectExisting={handleConnectExisting}
@@ -648,6 +661,8 @@ export default function App() {
           >
             {activeStage === 'pemanasan' && (
               <PemanasanStage
+                charter={charter}
+                onCharterChange={setCharter}
                 onComplete={() => markComplete('pemanasan')}
                 onNext={() => navigateToStage('pahami-masalah')}
                 onRecordActivity={(action, detail) =>

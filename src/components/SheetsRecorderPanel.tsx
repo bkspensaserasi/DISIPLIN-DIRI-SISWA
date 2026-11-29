@@ -10,7 +10,12 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import type { ActivityLogEntry, SheetConnection } from '../types/stem';
+import {
+  KELAS_OPTIONS,
+  type ActivityLogEntry,
+  type SheetConnection,
+  type StudentCharter,
+} from '../types/stem';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 export type PendingSheetAction =
@@ -29,6 +34,8 @@ interface SheetsRecorderPanelProps {
   connection: SheetConnection | null;
   autoSyncAuthorized: boolean;
   activityLog: ActivityLogEntry[];
+  charter: StudentCharter;
+  onCharterChange: (next: StudentCharter) => void;
   onSignIn: () => void;
   onSignOut: () => void;
   onConnectExisting: (input: string) => Promise<void>;
@@ -50,6 +57,8 @@ export function SheetsRecorderPanel({
   connection,
   autoSyncAuthorized,
   activityLog,
+  charter,
+  onCharterChange,
   onSignIn,
   onSignOut,
   onConnectExisting,
@@ -117,6 +126,69 @@ export function SheetsRecorderPanel({
               </button>
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Student Identity Strip (Nama, Kelas 7A-7K, No. Absen) */}
+      <div className="pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+        <div className="sm:col-span-6">
+          <label
+            htmlFor="top-student-name"
+            className="block text-xs font-semibold text-slate-800 mb-1"
+          >
+            Nama Siswa
+          </label>
+          <input
+            id="top-student-name"
+            type="text"
+            placeholder="Isi nama lengkapmu sebelum mulai..."
+            value={charter.nama ?? ''}
+            onChange={(e) =>
+              onCharterChange({ ...charter, nama: e.target.value })
+            }
+            className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          />
+        </div>
+        <div className="sm:col-span-3">
+          <label
+            htmlFor="top-student-class"
+            className="block text-xs font-semibold text-slate-800 mb-1"
+          >
+            Kelas
+          </label>
+          <select
+            id="top-student-class"
+            value={charter.kelas ?? '7A'}
+            onChange={(e) =>
+              onCharterChange({ ...charter, kelas: e.target.value })
+            }
+            className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+          >
+            {KELAS_OPTIONS.map((k) => (
+              <option key={k} value={k}>
+                {k}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="sm:col-span-3">
+          <label
+            htmlFor="top-student-absen"
+            className="block text-xs font-semibold text-slate-800 mb-1"
+          >
+            No. Absen
+          </label>
+          <input
+            id="top-student-absen"
+            type="text"
+            inputMode="numeric"
+            placeholder="Contoh: 01"
+            value={charter.absen ?? ''}
+            onChange={(e) =>
+              onCharterChange({ ...charter, absen: e.target.value })
+            }
+            className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+          />
         </div>
       </div>
 
@@ -344,9 +416,9 @@ export function SheetsRecorderPanel({
               {pendingAction.type === 'create' &&
                 'Aplikasi akan membuat file Google Spreadsheet baru bernama "Rekam Aktivitas Disiplin Diri STEM — Kelas 7 SMPN 1 Ambulu" beserta header tabel di akun Google Anda.'}
               {pendingAction.type === 'sync-activities' &&
-                `Aplikasi akan menambahkan ${pendingAction.count} baris aktivitas belajar siswa ke tab "${connection?.activitySheetTitle ?? 'Log Aktivitas'}" pada spreadsheet "${connection?.spreadsheetTitle ?? ''}".`}
+                `Aplikasi akan menambahkan ${pendingAction.count} baris aktivitas untuk ${(charter.nama ?? '').trim() || 'Siswa Kelas 7'} (Absen: ${(charter.absen ?? '').trim() || '-'}, Kelas: ${charter.kelas ?? '7A'}) ke tab "${connection?.activitySheetTitle ?? 'Log Aktivitas'}" pada spreadsheet "${connection?.spreadsheetTitle ?? ''}".`}
               {pendingAction.type === 'sync-charter' &&
-                `Aplikasi akan menambahkan 1 baris rekap lengkap rancangan waktu 24 jam, protokol kebiasaan, dan progres 7 hari ke tab "${connection?.charterSheetTitle ?? 'Rekap Pakta Siswa'}" pada spreadsheet "${connection?.spreadsheetTitle ?? ''}".`}
+                `Aplikasi akan menambahkan 1 baris rekap lengkap atas nama ${(charter.nama ?? '').trim() || 'Siswa Kelas 7'} (Absen: ${(charter.absen ?? '').trim() || '-'}, Kelas: ${charter.kelas ?? '7A'}) ke tab "${connection?.charterSheetTitle ?? 'Rekap Pakta Siswa'}" pada spreadsheet "${connection?.spreadsheetTitle ?? ''}".`}
               {pendingAction.type === 'enable-autosync' &&
                 `Aktifkan perekaman otomatis? Setiap aktivitas siswa berikutnya akan langsung dikirim ke tab "${connection?.activitySheetTitle ?? 'Log Aktivitas'}" di spreadsheet "${connection?.spreadsheetTitle ?? ''}".`}
             </p>

@@ -123,11 +123,12 @@ export async function createActivitySpreadsheet(
         valueInputOption: 'USER_ENTERED',
         data: [
           {
-            range: "'Log Aktivitas'!A1:G1",
+            range: "'Log Aktivitas'!A1:H1",
             values: [
               [
                 'Waktu (WIB)',
                 'Nama Siswa',
+                'No. Absen',
                 'Kelas',
                 'Tahap Pembelajaran',
                 'Aktivitas',
@@ -137,11 +138,12 @@ export async function createActivitySpreadsheet(
             ],
           },
           {
-            range: "'Rekap Pakta Siswa'!A1:M1",
+            range: "'Rekap Pakta Siswa'!A1:N1",
             values: [
               [
                 'Waktu Simpan',
                 'Nama Siswa',
+                'No. Absen',
                 'Kelas',
                 'Target Utama',
                 'Rumusan Masalah STEM',
@@ -182,6 +184,7 @@ export async function appendActivityRows(
   connection: SheetConnection,
   entries: ActivityLogEntry[],
   studentName: string,
+  studentAbsen: string,
   studentClass: string,
   accountEmail: string
 ): Promise<void> {
@@ -189,8 +192,9 @@ export async function appendActivityRows(
 
   const rows = entries.map((entry) => [
     entry.timestamp,
-    studentName.trim() || 'Siswa Kelas 7',
-    studentClass,
+    (studentName ?? '').trim() || 'Siswa Kelas 7',
+    (studentAbsen ?? '').trim() || '-',
+    studentClass ?? '7A',
     entry.stageLabel,
     entry.action,
     entry.detail,
@@ -235,8 +239,9 @@ export async function appendCharterSnapshot(
 
   const row = [
     nowStr,
-    charter.nama.trim() || 'Siswa Kelas 7',
-    charter.kelas,
+    (charter.nama ?? '').trim() || 'Siswa Kelas 7',
+    (charter.absen ?? '').trim() || '-',
+    charter.kelas ?? '7A',
     charter.targetUtama,
     `Pengaruh ${problemStatement.variabelBebas} terhadap ${problemStatement.variabelTerikat} (${problemStatement.durasiHari} hari, ${problemStatement.targetAngka})`,
     budget.tidur.toFixed(1),

@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { ArrowRight, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react';
+import { KELAS_OPTIONS, type StudentCharter } from '../../types/stem';
 
 interface PemanasanStageProps {
+  charter: StudentCharter;
+  onCharterChange: (next: StudentCharter) => void;
   onComplete: () => void;
   onNext: () => void;
   onRecordActivity?: (action: string, detail: string) => void;
@@ -54,7 +57,13 @@ const MORNING_AUDIT = [
   { id: 'bebas-gim', label: 'Tidak membuka gim atau media sosial di pagi hari' },
 ];
 
-export function PemanasanStage({ onComplete, onNext, onRecordActivity }: PemanasanStageProps) {
+export function PemanasanStage({
+  charter,
+  onCharterChange,
+  onComplete,
+  onNext,
+  onRecordActivity,
+}: PemanasanStageProps) {
   const [answers, setAnswers] = useState<Record<string, 'impulsif' | 'terkendali'>>({});
   const [auditChecks, setAuditChecks] = useState<Record<string, boolean>>({});
 
@@ -115,6 +124,78 @@ export function PemanasanStage({ onComplete, onNext, onRecordActivity }: Pemanas
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
               Ulangi Uji
             </button>
+          </div>
+
+          <div className="mt-5 p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-900">
+                Identitas Siswa (Tahap Awal)
+              </p>
+              <span className="text-xs text-slate-500">
+                Tersimpan otomatis untuk Google Sheets &amp; LKPD
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-6">
+                <label
+                  htmlFor="stage1-student-name"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Nama Siswa
+                </label>
+                <input
+                  id="stage1-student-name"
+                  type="text"
+                  placeholder="Contoh: Ahmad Pratama"
+                  value={charter.nama ?? ''}
+                  onChange={(e) =>
+                    onCharterChange({ ...charter, nama: e.target.value })
+                  }
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+              <div className="sm:col-span-3">
+                <label
+                  htmlFor="stage1-student-class"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  Kelas
+                </label>
+                <select
+                  id="stage1-student-class"
+                  value={charter.kelas ?? '7A'}
+                  onChange={(e) =>
+                    onCharterChange({ ...charter, kelas: e.target.value })
+                  }
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                >
+                  {KELAS_OPTIONS.map((k) => (
+                    <option key={k} value={k}>
+                      {k}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="sm:col-span-3">
+                <label
+                  htmlFor="stage1-student-absen"
+                  className="block text-xs font-medium text-slate-700 mb-1"
+                >
+                  No. Absen
+                </label>
+                <input
+                  id="stage1-student-absen"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="01"
+                  value={charter.absen ?? ''}
+                  onChange={(e) =>
+                    onCharterChange({ ...charter, absen: e.target.value })
+                  }
+                  className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
           </div>
 
           <p className="mt-4 text-sm text-slate-600 leading-relaxed">
