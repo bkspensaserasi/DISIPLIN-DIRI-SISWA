@@ -7,6 +7,7 @@ interface RumusanMasalahStageProps {
   onChange: (next: ProblemStatement) => void;
   onComplete: () => void;
   onNext: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 const VARIABEL_BEBAS_OPTIONS = [
@@ -55,6 +56,7 @@ export function RumusanMasalahStage({
   onChange,
   onComplete,
   onNext,
+  onRecordActivity,
 }: RumusanMasalahStageProps) {
   const [checkedExample, setCheckedExample] = useState<string | null>(null);
 
@@ -221,7 +223,13 @@ export function RumusanMasalahStage({
                 <button
                   key={ex.id}
                   type="button"
-                  onClick={() => setCheckedExample(ex.id)}
+                  onClick={() => {
+                    setCheckedExample(ex.id);
+                    onRecordActivity?.(
+                      'Uji Ketajaman Rumusan Masalah',
+                      `Memeriksa contoh: ${ex.valid ? 'Memenuhi Standar STEM' : 'Terlalu Abstrak'}`
+                    );
+                  }}
                   className={`w-full text-left p-4 rounded-xl border transition-colors ${
                     opened
                       ? ex.valid
@@ -262,6 +270,10 @@ export function RumusanMasalahStage({
             <button
               type="button"
               onClick={() => {
+                onRecordActivity?.(
+                  'Menyusun Rumusan Masalah STEM',
+                  `Uji ${problemStatement.durasiHari} hari (${problemStatement.targetAngka}): ${problemStatement.variabelBebas}`
+                );
                 onComplete();
                 onNext();
               }}

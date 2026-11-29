@@ -7,11 +7,12 @@ import engineeringBlueprintImg from '../../assets/images/engineering_habit_bluep
 interface GaliKonsepStageProps {
   onComplete: () => void;
   onNext: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 type StemTab = 'science' | 'technology' | 'engineering' | 'mathematics';
 
-export function GaliKonsepStage({ onComplete, onNext }: GaliKonsepStageProps) {
+export function GaliKonsepStage({ onComplete, onNext, onRecordActivity }: GaliKonsepStageProps) {
   const [activeTab, setActiveTab] = useState<StemTab>('science');
   const [visitedTabs, setVisitedTabs] = useState<Record<StemTab, boolean>>({
     science: true,
@@ -53,6 +54,7 @@ export function GaliKonsepStage({ onComplete, onNext }: GaliKonsepStageProps) {
 
   const selectTab = (tab: StemTab) => {
     setActiveTab(tab);
+    onRecordActivity?.('Eksplorasi Pilar STEM', `Membuka materi ${tab.toUpperCase()}`);
     const updated = { ...visitedTabs, [tab]: true };
     setVisitedTabs(updated);
     if (Object.values(updated).every(Boolean)) {
@@ -711,6 +713,10 @@ export function GaliKonsepStage({ onComplete, onNext }: GaliKonsepStageProps) {
         <button
           type="button"
           onClick={() => {
+            onRecordActivity?.(
+              'Selesai Tahap Gali Konsep',
+              `Kendali otak: ${pfcControl}%, Efisiensi fokus: ${focusEfficiency}%, Proyeksi 365 hari: ${val365.toFixed(2)}x`
+            );
             onComplete();
             onNext();
           }}

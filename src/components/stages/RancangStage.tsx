@@ -12,6 +12,7 @@ interface RancangStageProps {
   onBlueprintChange: (next: HabitBlueprint) => void;
   onComplete: () => void;
   onNext: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 const TIME_SLOTS: {
@@ -79,6 +80,7 @@ export function RancangStage({
   onBlueprintChange,
   onComplete,
   onNext,
+  onRecordActivity,
 }: RancangStageProps) {
   const totalHours = Number(
     (
@@ -316,6 +318,10 @@ export function RancangStage({
         <button
           type="button"
           onClick={() => {
+            onRecordActivity?.(
+              'Menyimpan Rancangan 24 Jam & Kebiasaan',
+              `Tidur ${budget.tidur.toFixed(1)}j · Belajar ${budget.belajar.toFixed(1)}j · Layar ${budget.layarHiburan.toFixed(1)}j · Pomodoro ${blueprint.pomodoroMenit}m`
+            );
             onComplete();
             onNext();
           }}

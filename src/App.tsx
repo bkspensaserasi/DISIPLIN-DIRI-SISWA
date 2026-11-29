@@ -3,11 +3,44 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Check, Printer } from 'lucide-react';
+import type { User } from 'firebase/auth';
 import { ResilientImage } from './components/ResilientImage';
+import {
+  SheetsRecorderPanel,
+  type PendingSheetAction,
+} from './components/SheetsRecorderPanel';
 import heroSmpImg from './assets/images/hero_smp_ambulu_stem_1795917584357.jpg';
 import { PemanasanStage } from './components/stages/PemanasanStage';
+import {
+  clearCachedToken,
+  getAccessToken,
+  googleSignIn,
+  initAuth,
+  logout,
+} from './services/googleAuth';
+import {
+  appendActivityRows,
+  appendCharterSnapshot,
+  createActivitySpreadsheet,
+  extractSpreadsheetId,
+  fetchSpreadsheetMetadata,
+} from './services/googleSheets';
+import {
+  DEFAULT_CHARTER,
+  DEFAULT_HABIT_BLUEPRINT,
+  DEFAULT_PROBLEM_STATEMENT,
+  DEFAULT_TIME_BUDGET,
+  STAGES,
+  type ActivityLogEntry,
+  type HabitBlueprint,
+  type ProblemStatement,
+  type SheetConnection,
+  type StageId,
+  type StudentCharter,
+  type TimeBudget,
+} from './types/stem';
 
 const PahamiMasalahStage = lazy(() =>
   import('./components/stages/PahamiMasalahStage').then((m) => ({
@@ -39,20 +72,8 @@ const SimpulanWujudkanStage = lazy(() =>
     default: m.SimpulanWujudkanStage,
   }))
 );
-import {
-  DEFAULT_CHARTER,
-  DEFAULT_HABIT_BLUEPRINT,
-  DEFAULT_PROBLEM_STATEMENT,
-  DEFAULT_TIME_BUDGET,
-  STAGES,
-  type HabitBlueprint,
-  type ProblemStatement,
-  type StageId,
-  type StudentCharter,
-  type TimeBudget,
-} from './types/stem';
 
-const STORAGE_KEY = 'smpn1ambulu_stem_disiplin_v1';
+const STORAGE_KEY = 'smpn1ambulu_stem_disiplin_v2';
 
 function loadSavedState() {
   try {
@@ -64,6 +85,8 @@ function loadSavedState() {
       problemStatement?: ProblemStatement;
       charter?: StudentCharter;
       completedStages?: StageId[];
+      activityLog?: ActivityLogEntry[];
+      connection?: SheetConnection | null;
     };
   } catch {
     return null;
@@ -88,8 +111,40 @@ export default function App() {
   const [charter, setCharter] = useState<StudentCharter>(
     saved?.charter ?? DEFAULT_CHARTER
   );
+  const [activityLog, setActivityLog] = useState<ActivityLogEntry[]>(
+    saved?.activityLog ?? []
+  );
+  const [connection, setConnection] = useState<SheetConnection | null>(
+    saved?.connection ?? null
+  );
+
+  // Google Sheets OAuth & Sync State
+  const [user, setUser] = useState<User | null>(null);
+  const [needsAuth, setNeedsAuth] = useState<boolean>(true);
+  const [isLoggingIn, setIsLoggingIn] = useState<boolean>(false);
+  const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [autoSyncAuthorized, setAutoSyncAuthorized] = useState<boolean>(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+  const [sheetStatus, setSheetStatus] = useState<string | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingSheetAction | null>(
+    null
+  );
 
   const workspaceRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const unsub = initAuth(
+      (authedUser) => {
+        setUser(authedUser);
+        setNeedsAuth(false);
+      },
+      () => {
+        setNeedsAuth(true);
+        setAutoSyncAuthorized(false);
+      }
+    );
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     try {
@@ -101,12 +156,248 @@ export default function App() {
           problemStatement,
           charter,
           completedStages,
+          activityLog: activityLog.slice(-100),
+          connection,
         })
       );
     } catch {
       // Ignore storage quota errors
     }
-  }, [budget, blueprint, problemStatement, charter, completedStages]);
+  }, [
+    budget,
+    blueprint,
+    problemStatement,
+    charter,
+    completedStages,
+    activityLog,
+    connection,
+  ]);
+
+  const handleAuthError = (err: unknown): boolean => {
+    if (err instanceof Error && err.message === 'AUTH_EXPIRED') {
+      clearCachedToken();
+      setNeedsAuth(true);
+      setAutoSyncAuthorized(false);
+      setSheetError('Sesi Google berakhir. Silakan klik "Sign in with Google" kembali.');
+      return true;
+    }
+    return false;
+  };
+
+  const recordActivity = useCallback(
+    (stageId: StageId, action: string, detail: string) => {
+      const stageMeta = STAGES.find((s) => s.id === stageId);
+      const entry: ActivityLogEntry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: new Date().toLocaleString('id-ID', {
+          dateStyle: 'short',
+          timeStyle: 'medium',
+        }),
+        stageId,
+        stageLabel: stageMeta
+          ? `${stageMeta.number}. ${stageMeta.shortLabel}`
+          : stageId,
+        action,
+        detail,
+        synced: false,
+      };
+
+      setActivityLog((prev) => [...prev, entry]);
+
+      if (autoSyncAuthorized && connection && user) {
+        void (async () => {
+          const token = await getAccessToken();
+          if (!token) {
+            setNeedsAuth(true);
+            setAutoSyncAuthorized(false);
+            return;
+          }
+          try {
+            await appendActivityRows(
+              token,
+              connection,
+              [entry],
+              charter.nama,
+              charter.kelas,
+              user.email ?? '-'
+            );
+            setActivityLog((prev) =>
+              prev.map((item) =>
+                item.id === entry.id ? { ...item, synced: true } : item
+              )
+            );
+          } catch (err) {
+            if (!handleAuthError(err)) {
+              setSheetError(
+                err instanceof Error
+                  ? err.message
+                  : 'Gagal merekam otomatis ke Google Sheets.'
+              );
+            }
+          }
+        })();
+      }
+    },
+    [autoSyncAuthorized, connection, user, charter.nama, charter.kelas]
+  );
+
+  const handleSignIn = async () => {
+    setIsLoggingIn(true);
+    setSheetError(null);
+    setSheetStatus(null);
+    try {
+      const result = await googleSignIn();
+      setUser(result.user);
+      setNeedsAuth(false);
+      setSheetStatus(`Berhasil masuk sebagai ${result.user.email}.`);
+    } catch (err) {
+      setSheetError(
+        err instanceof Error
+          ? `Gagal masuk dengan Google: ${err.message}`
+          : 'Gagal masuk dengan Google.'
+      );
+    } finally {
+      setIsLoggingIn(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await logout();
+    setUser(null);
+    setNeedsAuth(true);
+    setAutoSyncAuthorized(false);
+    setSheetStatus(null);
+    setSheetError(null);
+  };
+
+  const handleConnectExisting = async (input: string) => {
+    setSheetError(null);
+    setSheetStatus(null);
+    const id = extractSpreadsheetId(input);
+    if (!id) {
+      setSheetError(
+        'Link atau ID Google Spreadsheet tidak valid. Pastikan menyalin URL lengkap Google Sheets.'
+      );
+      return;
+    }
+
+    const token = await getAccessToken();
+    if (!token) {
+      setNeedsAuth(true);
+      setSheetError('Silakan masuk dengan Google terlebih dahulu.');
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      const meta = await fetchSpreadsheetMetadata(token, id);
+      setConnection(meta);
+      setSheetStatus(
+        `Terhubung ke "${meta.spreadsheetTitle}" (Tab: ${meta.activitySheetTitle}).`
+      );
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        setSheetError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal menghubungkan Google Spreadsheet.'
+        );
+      }
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  const handleConfirmSheetAction = async () => {
+    if (!pendingAction) return;
+    setSheetError(null);
+    setSheetStatus(null);
+
+    const token = await getAccessToken();
+    if (!token || !user) {
+      setNeedsAuth(true);
+      setPendingAction(null);
+      setSheetError('Silakan masuk dengan Google terlebih dahulu.');
+      return;
+    }
+
+    setIsSyncing(true);
+    try {
+      if (pendingAction.type === 'create') {
+        const created = await createActivitySpreadsheet(token);
+        setConnection(created);
+        setAutoSyncAuthorized(true);
+        setSheetStatus(
+          `Spreadsheet "${created.spreadsheetTitle}" berhasil dibuat dan rekam otomatis diaktifkan.`
+        );
+      } else if (pendingAction.type === 'enable-autosync') {
+        setAutoSyncAuthorized(true);
+        setSheetStatus('Rekam aktivitas otomatis ke Google Sheets diaktifkan.');
+      } else if (pendingAction.type === 'sync-activities' && connection) {
+        const pendingRows = activityLog.filter((item) => !item.synced);
+        if (pendingRows.length > 0) {
+          await appendActivityRows(
+            token,
+            connection,
+            pendingRows,
+            charter.nama,
+            charter.kelas,
+            user.email ?? '-'
+          );
+          const syncedIds = new Set(pendingRows.map((p) => p.id));
+          setActivityLog((prev) =>
+            prev.map((item) =>
+              syncedIds.has(item.id) ? { ...item, synced: true } : item
+            )
+          );
+          setSheetStatus(
+            `${pendingRows.length} aktivitas berhasil disimpan ke tab "${connection.activitySheetTitle}".`
+          );
+        }
+      } else if (pendingAction.type === 'sync-charter' && connection) {
+        await appendCharterSnapshot(
+          token,
+          connection,
+          charter,
+          problemStatement,
+          budget,
+          blueprint
+        );
+        setSheetStatus(
+          `Rekap Pakta Disiplin atas nama ${charter.nama.trim() || 'Siswa Kelas 7'} (${charter.kelas}) berhasil dikirim ke Google Sheets.`
+        );
+      }
+    } catch (err) {
+      if (!handleAuthError(err)) {
+        setSheetError(
+          err instanceof Error
+            ? err.message
+            : 'Terjadi kendala saat menulis ke Google Sheets.'
+        );
+      }
+    } finally {
+      setIsSyncing(false);
+      setPendingAction(null);
+    }
+  };
+
+  const handleRequestCharterSyncFromStage7 = () => {
+    if (needsAuth || !user) {
+      setSheetError(
+        'Silakan klik "Sign in with Google" pada panel Perekam Aktivitas di atas untuk mengirim rekap ke Google Sheets.'
+      );
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (!connection) {
+      setSheetError(
+        'Buat atau hubungkan Google Spreadsheet pada panel di atas sebelum mengirim rekap pakta.'
+      );
+      workspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    setPendingAction({ type: 'sync-charter' });
+  };
 
   const markComplete = (id: StageId) => {
     setCompletedStages((prev) => (prev.includes(id) ? prev : [...prev, id]));
@@ -136,6 +427,7 @@ export default function App() {
     setProblemStatement(DEFAULT_PROBLEM_STATEMENT);
     setCharter(DEFAULT_CHARTER);
     setCompletedStages([]);
+    setActivityLog([]);
     setActiveStage('pemanasan');
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -152,7 +444,6 @@ export default function App() {
       {/* Top Bar Contract: 3 zones separated by gap-8 */}
       <header className="bg-white border-b border-slate-200 no-print">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between gap-8">
-          {/* Zone 1: Single-line brand wordmark */}
           <a
             href="#top"
             onClick={(e) => {
@@ -164,7 +455,6 @@ export default function App() {
             DisiplinLab Ambulu
           </a>
 
-          {/* Zone 2: 5 concise single-line text links */}
           <nav
             aria-label="Navigasi Tahap Pembelajaran"
             className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600"
@@ -206,7 +496,6 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Zone 3: 1 primary action */}
           <div className="flex items-center shrink-0">
             <button
               type="button"
@@ -285,6 +574,32 @@ export default function App() {
           aria-label="Alur Pembelajaran 7 Tahap STEM"
           className="max-w-7xl mx-auto px-6 pb-16 space-y-6"
         >
+          {/* Google Sheets Activity Recorder Panel */}
+          <SheetsRecorderPanel
+            user={user}
+            needsAuth={needsAuth}
+            isLoggingIn={isLoggingIn}
+            isSyncing={isSyncing}
+            errorMsg={sheetError}
+            statusMsg={sheetStatus}
+            connection={connection}
+            autoSyncAuthorized={autoSyncAuthorized}
+            activityLog={activityLog}
+            onSignIn={handleSignIn}
+            onSignOut={handleSignOut}
+            onConnectExisting={handleConnectExisting}
+            onDisconnectSheet={() => {
+              setConnection(null);
+              setAutoSyncAuthorized(false);
+              setSheetStatus(null);
+            }}
+            onDisableAutoSync={() => setAutoSyncAuthorized(false)}
+            pendingAction={pendingAction}
+            onRequestAction={setPendingAction}
+            onConfirmAction={handleConfirmSheetAction}
+            onCancelAction={() => setPendingAction(null)}
+          />
+
           {/* 7-Stage Stepper Bar */}
           <div className="bg-white border border-slate-200 rounded-xl p-2 no-print">
             <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -335,6 +650,9 @@ export default function App() {
               <PemanasanStage
                 onComplete={() => markComplete('pemanasan')}
                 onNext={() => navigateToStage('pahami-masalah')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('pemanasan', action, detail)
+                }
               />
             )}
 
@@ -342,6 +660,9 @@ export default function App() {
               <PahamiMasalahStage
                 onComplete={() => markComplete('pahami-masalah')}
                 onNext={() => navigateToStage('gali-konsep')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('pahami-masalah', action, detail)
+                }
               />
             )}
 
@@ -349,6 +670,9 @@ export default function App() {
               <GaliKonsepStage
                 onComplete={() => markComplete('gali-konsep')}
                 onNext={() => navigateToStage('rumusan-masalah')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('gali-konsep', action, detail)
+                }
               />
             )}
 
@@ -358,6 +682,9 @@ export default function App() {
                 onChange={setProblemStatement}
                 onComplete={() => markComplete('rumusan-masalah')}
                 onNext={() => navigateToStage('rancang')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('rumusan-masalah', action, detail)
+                }
               />
             )}
 
@@ -369,6 +696,9 @@ export default function App() {
                 onBlueprintChange={setBlueprint}
                 onComplete={() => markComplete('rancang')}
                 onNext={() => navigateToStage('analisis')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('rancang', action, detail)
+                }
               />
             )}
 
@@ -379,6 +709,9 @@ export default function App() {
                 onComplete={() => markComplete('analisis')}
                 onNext={() => navigateToStage('simpulan-wujudkan')}
                 onBackToDesign={() => navigateToStage('rancang')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('analisis', action, detail)
+                }
               />
             )}
 
@@ -390,6 +723,11 @@ export default function App() {
                 charter={charter}
                 onCharterChange={setCharter}
                 onComplete={() => markComplete('simpulan-wujudkan')}
+                onRecordActivity={(action, detail) =>
+                  recordActivity('simpulan-wujudkan', action, detail)
+                }
+                onSendCharterToSheets={handleRequestCharterSyncFromStage7}
+                canSyncToSheets={Boolean(user && !needsAuth && connection)}
               />
             )}
           </Suspense>

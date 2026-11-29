@@ -128,3 +128,22 @@ export const DEFAULT_CHARTER: StudentCharter = {
   targetUtama: 'Tiba di SMPN 1 Ambulu sebelum pukul 06.35 WIB dan menuntaskan belajar fokus 25 menit setiap malam.',
   hariSelesai: [false, false, false, false, false, false, false],
 };
+
+export interface ActivityLogEntry {
+  id: string;
+  timestamp: string;
+  stageId: StageId;
+  stageLabel: string;
+  action: string;
+  detail: string;
+  synced: boolean;
+}
+
+export interface SheetConnection {
+  spreadsheetId: string;
+  spreadsheetTitle: string;
+  activitySheetTitle: string;
+  charterSheetTitle: string;
+  spreadsheetUrl: string;
+}
+

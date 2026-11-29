@@ -4,6 +4,7 @@ import { ArrowRight, CheckCircle2, AlertTriangle, RotateCcw } from 'lucide-react
 interface PemanasanStageProps {
   onComplete: () => void;
   onNext: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 interface Scenario {
@@ -53,7 +54,7 @@ const MORNING_AUDIT = [
   { id: 'bebas-gim', label: 'Tidak membuka gim atau media sosial di pagi hari' },
 ];
 
-export function PemanasanStage({ onComplete, onNext }: PemanasanStageProps) {
+export function PemanasanStage({ onComplete, onNext, onRecordActivity }: PemanasanStageProps) {
   const [answers, setAnswers] = useState<Record<string, 'impulsif' | 'terkendali'>>({});
   const [auditChecks, setAuditChecks] = useState<Record<string, boolean>>({});
 
@@ -67,13 +68,24 @@ export function PemanasanStage({ onComplete, onNext }: PemanasanStageProps) {
   const handleChoose = (scenarioId: string, choice: 'impulsif' | 'terkendali') => {
     const next = { ...answers, [scenarioId]: choice };
     setAnswers(next);
+    const sc = SCENARIOS.find((s) => s.id === scenarioId);
+    onRecordActivity?.(
+      `Uji Reaksi (${sc?.waktu ?? scenarioId})`,
+      `Memilih respon: ${choice === 'terkendali' ? 'Kendali Terukur' : 'Impulsif'}`
+    );
     if (Object.keys(next).length === SCENARIOS.length) {
       onComplete();
     }
   };
 
   const toggleAudit = (id: string) => {
-    setAuditChecks((prev) => ({ ...prev, [id]: !prev[id] }));
+    const nextVal = !auditChecks[id];
+    setAuditChecks((prev) => ({ ...prev, [id]: nextVal }));
+    const item = MORNING_AUDIT.find((m) => m.id === id);
+    onRecordActivity?.(
+      'Audit Kebiasaan Pagi',
+      `${item?.label ?? id}: ${nextVal ? 'Terpenuhi' : 'Belum terpenuhi'}`
+    );
   };
 
   const resetAll = () => {
@@ -252,6 +264,10 @@ export function PemanasanStage({ onComplete, onNext }: PemanasanStageProps) {
           <button
             type="button"
             onClick={() => {
+              onRecordActivity?.(
+                'Selesai Tahap Pemanasan',
+                `Skor kesiapan awal: ${readinessScore}/100 (${answeredCount}/${SCENARIOS.length} skenario, ${auditCount}/5 audit pagi)`
+              );
               onComplete();
               onNext();
             }}

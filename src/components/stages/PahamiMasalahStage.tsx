@@ -4,6 +4,7 @@ import { ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
 interface PahamiMasalahStageProps {
   onComplete: () => void;
   onNext: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 interface CaseStudy {
@@ -119,7 +120,7 @@ const CASES: CaseStudy[] = [
   },
 ];
 
-export function PahamiMasalahStage({ onComplete, onNext }: PahamiMasalahStageProps) {
+export function PahamiMasalahStage({ onComplete, onNext, onRecordActivity }: PahamiMasalahStageProps) {
   const [activeCaseId, setActiveCaseId] = useState<string>(CASES[0].id);
   const [inspectedFactors, setInspectedFactors] = useState<Record<string, boolean>>({});
 
@@ -128,8 +129,16 @@ export function PahamiMasalahStage({ onComplete, onNext }: PahamiMasalahStagePro
   const allInspectedInCase = inspectedCount === activeCase.akarMasalah.length;
 
   const toggleFactor = (factorId: string) => {
-    const next = { ...inspectedFactors, [factorId]: !inspectedFactors[factorId] };
+    const isOpening = !inspectedFactors[factorId];
+    const next = { ...inspectedFactors, [factorId]: isOpening };
     setInspectedFactors(next);
+    if (isOpening) {
+      const f = activeCase.akarMasalah.find((item) => item.id === factorId);
+      onRecordActivity?.(
+        `Bedah Akar Masalah (${activeCase.kode})`,
+        `Membuka faktor ${f?.kategori ?? ''}: ${f?.faktor ?? factorId}`
+      );
+    }
     const totalDone = Object.values(next).filter(Boolean).length;
     if (totalDone >= 3) {
       onComplete();
@@ -286,6 +295,10 @@ export function PahamiMasalahStage({ onComplete, onNext }: PahamiMasalahStagePro
               <button
                 type="button"
                 onClick={() => {
+                  onRecordActivity?.(
+                    'Selesai Tahap Pahami Masalah',
+                    `Membedah ${activeCase.kode} (${inspectedCount}/${activeCase.akarMasalah.length} faktor)`
+                  );
                   onComplete();
                   onNext();
                 }}

@@ -8,6 +8,7 @@ interface AnalisisStageProps {
   onComplete: () => void;
   onNext: () => void;
   onBackToDesign: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
 }
 
 type StressScenario = 'normal' | 'ulangan' | 'mabar';
@@ -42,6 +43,7 @@ export function AnalisisStage({
   onComplete,
   onNext,
   onBackToDesign,
+  onRecordActivity,
 }: AnalisisStageProps) {
   const [scenario, setScenario] = useState<StressScenario>('normal');
   const stress = STRESS_CONFIG[scenario];
@@ -154,7 +156,13 @@ export function AnalisisStage({
             <button
               key={key}
               type="button"
-              onClick={() => setScenario(key)}
+              onClick={() => {
+                setScenario(key);
+                onRecordActivity?.(
+                  'Uji Skenario Ketahanan',
+                  `Menjalankan simulasi: ${STRESS_CONFIG[key].label}`
+                );
+              }}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                 scenario === key
                   ? 'bg-white text-slate-900 shadow-sm'
@@ -341,6 +349,10 @@ export function AnalisisStage({
           <button
             type="button"
             onClick={() => {
+              onRecordActivity?.(
+                'Selesai Tahap Analisis',
+                `Skenario ${stress.label}: Konsistensi ${consistencyPct}%, Energi pagi ${energyMorning}%, Tuntas ${designedTasks30Days} tugas/bln`
+              );
               onComplete();
               onNext();
             }}

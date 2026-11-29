@@ -1,4 +1,4 @@
-import { CheckCircle2, Printer, RotateCcw } from 'lucide-react';
+import { CheckCircle2, FileSpreadsheet, Printer, RotateCcw } from 'lucide-react';
 import type {
   HabitBlueprint,
   ProblemStatement,
@@ -13,6 +13,9 @@ interface SimpulanWujudkanStageProps {
   charter: StudentCharter;
   onCharterChange: (next: StudentCharter) => void;
   onComplete: () => void;
+  onRecordActivity?: (action: string, detail: string) => void;
+  onSendCharterToSheets?: () => void;
+  canSyncToSheets?: boolean;
 }
 
 const DAYS_OF_WEEK = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -44,14 +47,22 @@ export function SimpulanWujudkanStage({
   charter,
   onCharterChange,
   onComplete,
+  onRecordActivity,
+  onSendCharterToSheets,
+  canSyncToSheets = false,
 }: SimpulanWujudkanStageProps) {
   const completedDays = charter.hariSelesai.filter(Boolean).length;
   const pctDays = Math.round((completedDays / 7) * 100);
 
   const toggleDay = (idx: number) => {
     const nextDays = [...charter.hariSelesai];
-    nextDays[idx] = !nextDays[idx];
+    const nextDone = !nextDays[idx];
+    nextDays[idx] = nextDone;
     onCharterChange({ ...charter, hariSelesai: nextDays });
+    onRecordActivity?.(
+      `Pelacak Hari ${DAYS_OF_WEEK[idx]}`,
+      `${nextDone ? 'Tercapai' : 'Dibatalkan'} (${nextDays.filter(Boolean).length}/7 hari)`
+    );
     onComplete();
   };
 
@@ -180,15 +191,29 @@ export function SimpulanWujudkanStage({
               })}
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-white bg-sky-600 hover:bg-sky-700 rounded-lg transition-colors whitespace-nowrap"
               >
                 <Printer className="w-4 h-4" aria-hidden="true" />
-                Cetak / Simpan PDF Pakta
+                Cetak / PDF Pakta
               </button>
+              {onSendCharterToSheets && (
+                <button
+                  type="button"
+                  onClick={onSendCharterToSheets}
+                  className={`flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap ${
+                    canSyncToSheets
+                      ? 'text-white bg-emerald-600 hover:bg-emerald-700'
+                      : 'text-slate-800 bg-slate-100 hover:bg-slate-200 border border-slate-200'
+                  }`}
+                >
+                  <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
+                  Kirim ke Google Sheets
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
