@@ -247,18 +247,31 @@ export function PemanasanStage({ onComplete, onNext, onRecordActivity }: Pemanas
               />
             </div>
 
-            <div className="flex items-center justify-between text-xs">
+            <div className="flex items-center justify-between gap-2 text-xs">
               <span
                 className={`font-medium ${
-                  isOptimal ? 'text-emerald-700' : 'text-amber-700'
+                  answeredCount === 0 && auditCount === 0
+                    ? 'text-slate-600'
+                    : isOptimal
+                      ? 'text-emerald-700'
+                      : 'text-amber-700'
                 }`}
               >
-                {isOptimal ? '● NOMINAL: Fondasi Baik' : '▲ PERLU KALIBRASI SISTEM'}
+                {answeredCount === 0 && auditCount === 0
+                  ? 'Menunggu pengisian skenario & audit'
+                  : isOptimal
+                    ? '● FONDASI DISIPLIN BAIK'
+                    : '▲ PERLU PENGUATAN KEBIASAAN'}
               </span>
-              <span className="text-slate-500 tabular-nums">
+              <span className="text-slate-500 tabular-nums shrink-0">
                 {answeredCount}/{SCENARIOS.length} skenario
               </span>
             </div>
+            {(answeredCount > 0 || auditCount > 0) && !isOptimal && (
+              <p className="text-xs text-slate-600 leading-relaxed">
+                Lengkapi 3 skenario di sebelah kiri dengan respon kendali terukur dan centang kebiasaan pagi untuk meningkatkan skor fondasi (≥ 70).
+              </p>
+            )}
           </div>
 
           <button

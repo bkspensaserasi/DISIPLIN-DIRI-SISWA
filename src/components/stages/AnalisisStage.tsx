@@ -135,6 +135,11 @@ export function AnalisisStage({
       `Alokasi belajar mandiri (${budget.belajar.toFixed(1)} jam) terlalu sempit untuk menuntaskan tugas kelas 7.`
     );
   }
+  if (bottlenecks.length === 0 && consistencyPct < 75) {
+    bottlenecks.push(
+      `Tekanan pada skenario "${stress.label}" menurunkan konsistensi menjadi ${consistencyPct}% (< 75%). Kurangi waktu layar di bawah 1.5 jam atau tambah jam tidur menjadi 8.5 jam agar ketahanan tetap stabil.`
+    );
+  }
 
   const isHealthy = bottlenecks.length === 0 && consistencyPct >= 75;
 
@@ -319,7 +324,7 @@ export function AnalisisStage({
                 onClick={onBackToDesign}
                 className="px-3.5 py-2 text-xs font-medium bg-white border border-amber-300 rounded-lg text-amber-900 hover:bg-amber-100 transition-colors whitespace-nowrap"
               >
-                Kembali Kalibrasi di Tahap Rancang
+                Sesuaikan Jadwal di Tahap Rancang
               </button>
             )}
           </div>
