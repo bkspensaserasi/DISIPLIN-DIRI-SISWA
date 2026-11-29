@@ -1,0 +1,6 @@
+{
+  "name": "Lab Disiplin Diri STEM — Kelas 7 SMPN 1 Ambulu",
+  "description": "Modul pembelajaran interaktif Bimbingan dan Konseling berbasis STEM tentang Disiplin Diri untuk siswa Kelas 7 SMP Negeri 1 Ambulu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
