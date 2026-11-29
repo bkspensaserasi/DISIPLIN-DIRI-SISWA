@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ArrowRight, Play, Pause, RotateCcw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { ResilientImage } from '../ResilientImage';
+import scienceBrainImg from '../../assets/images/science_brain_discipline_1795917584037.jpg';
+import engineeringBlueprintImg from '../../assets/images/engineering_habit_blueprint_1795917584641.jpg';
 
 interface GaliKonsepStageProps {
   onComplete: () => void;
@@ -157,7 +159,7 @@ export function GaliKonsepStage({ onComplete, onNext }: GaliKonsepStageProps) {
           <div className="lg:col-span-7 space-y-4">
             <div className="bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
               <ResilientImage
-                src="/src/assets/images/science_brain_discipline_1795917584037.jpg"
+                src={scienceBrainImg}
                 alt="Diagram ilmiah korteks prefrontal dan sistem limbik otak manusia"
                 className="w-full h-72 object-cover"
                 fallbackLabel="Diagram Korteks Prefrontal vs Sistem Limbik"
@@ -430,7 +432,7 @@ export function GaliKonsepStage({ onComplete, onNext }: GaliKonsepStageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl overflow-hidden">
             <ResilientImage
-              src="/src/assets/images/engineering_habit_blueprint_1795917584641.jpg"
+              src={engineeringBlueprintImg}
               alt="Ilustrasi teknis roda gigi lingkar kebiasaan dan instrumen rekayasa"
               className="w-full h-72 object-cover"
               fallbackLabel="Cetak Biru Lingkar Kebiasaan Rekayasa"

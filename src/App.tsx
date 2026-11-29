@@ -3,16 +3,42 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { ArrowDown, Check, Printer } from 'lucide-react';
 import { ResilientImage } from './components/ResilientImage';
+import heroSmpImg from './assets/images/hero_smp_ambulu_stem_1795917584357.jpg';
 import { PemanasanStage } from './components/stages/PemanasanStage';
-import { PahamiMasalahStage } from './components/stages/PahamiMasalahStage';
-import { GaliKonsepStage } from './components/stages/GaliKonsepStage';
-import { RumusanMasalahStage } from './components/stages/RumusanMasalahStage';
-import { RancangStage } from './components/stages/RancangStage';
-import { AnalisisStage } from './components/stages/AnalisisStage';
-import { SimpulanWujudkanStage } from './components/stages/SimpulanWujudkanStage';
+
+const PahamiMasalahStage = lazy(() =>
+  import('./components/stages/PahamiMasalahStage').then((m) => ({
+    default: m.PahamiMasalahStage,
+  }))
+);
+const GaliKonsepStage = lazy(() =>
+  import('./components/stages/GaliKonsepStage').then((m) => ({
+    default: m.GaliKonsepStage,
+  }))
+);
+const RumusanMasalahStage = lazy(() =>
+  import('./components/stages/RumusanMasalahStage').then((m) => ({
+    default: m.RumusanMasalahStage,
+  }))
+);
+const RancangStage = lazy(() =>
+  import('./components/stages/RancangStage').then((m) => ({
+    default: m.RancangStage,
+  }))
+);
+const AnalisisStage = lazy(() =>
+  import('./components/stages/AnalisisStage').then((m) => ({
+    default: m.AnalisisStage,
+  }))
+);
+const SimpulanWujudkanStage = lazy(() =>
+  import('./components/stages/SimpulanWujudkanStage').then((m) => ({
+    default: m.SimpulanWujudkanStage,
+  }))
+);
 import {
   DEFAULT_CHARTER,
   DEFAULT_HABIT_BLUEPRINT,
@@ -235,7 +261,7 @@ export default function App() {
 
             <div className="lg:col-span-6 relative rounded-2xl overflow-hidden border border-slate-200 min-h-[280px] lg:min-h-[360px]">
               <ResilientImage
-                src="/src/assets/images/hero_smp_ambulu_stem_1795917584357.jpg"
+                src={heroSmpImg}
                 alt="Siswa Kelas 7 SMP Negeri 1 Ambulu berkolaborasi dalam proyek STEM"
                 className="w-full h-full lg:h-full object-cover"
                 fallbackLabel="Kolaborasi STEM Siswa Kelas 7 SMP Negeri 1 Ambulu"
@@ -298,67 +324,75 @@ export default function App() {
           </div>
 
           {/* Active Stage Interactive Content */}
-          {activeStage === 'pemanasan' && (
-            <PemanasanStage
-              onComplete={() => markComplete('pemanasan')}
-              onNext={() => navigateToStage('pahami-masalah')}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="bg-white border border-slate-200 rounded-xl p-8 text-sm text-slate-600">
+                Memuat tahap pembelajaran...
+              </div>
+            }
+          >
+            {activeStage === 'pemanasan' && (
+              <PemanasanStage
+                onComplete={() => markComplete('pemanasan')}
+                onNext={() => navigateToStage('pahami-masalah')}
+              />
+            )}
 
-          {activeStage === 'pahami-masalah' && (
-            <PahamiMasalahStage
-              onComplete={() => markComplete('pahami-masalah')}
-              onNext={() => navigateToStage('gali-konsep')}
-            />
-          )}
+            {activeStage === 'pahami-masalah' && (
+              <PahamiMasalahStage
+                onComplete={() => markComplete('pahami-masalah')}
+                onNext={() => navigateToStage('gali-konsep')}
+              />
+            )}
 
-          {activeStage === 'gali-konsep' && (
-            <GaliKonsepStage
-              onComplete={() => markComplete('gali-konsep')}
-              onNext={() => navigateToStage('rumusan-masalah')}
-            />
-          )}
+            {activeStage === 'gali-konsep' && (
+              <GaliKonsepStage
+                onComplete={() => markComplete('gali-konsep')}
+                onNext={() => navigateToStage('rumusan-masalah')}
+              />
+            )}
 
-          {activeStage === 'rumusan-masalah' && (
-            <RumusanMasalahStage
-              problemStatement={problemStatement}
-              onChange={setProblemStatement}
-              onComplete={() => markComplete('rumusan-masalah')}
-              onNext={() => navigateToStage('rancang')}
-            />
-          )}
+            {activeStage === 'rumusan-masalah' && (
+              <RumusanMasalahStage
+                problemStatement={problemStatement}
+                onChange={setProblemStatement}
+                onComplete={() => markComplete('rumusan-masalah')}
+                onNext={() => navigateToStage('rancang')}
+              />
+            )}
 
-          {activeStage === 'rancang' && (
-            <RancangStage
-              budget={budget}
-              blueprint={blueprint}
-              onBudgetChange={setBudget}
-              onBlueprintChange={setBlueprint}
-              onComplete={() => markComplete('rancang')}
-              onNext={() => navigateToStage('analisis')}
-            />
-          )}
+            {activeStage === 'rancang' && (
+              <RancangStage
+                budget={budget}
+                blueprint={blueprint}
+                onBudgetChange={setBudget}
+                onBlueprintChange={setBlueprint}
+                onComplete={() => markComplete('rancang')}
+                onNext={() => navigateToStage('analisis')}
+              />
+            )}
 
-          {activeStage === 'analisis' && (
-            <AnalisisStage
-              budget={budget}
-              blueprint={blueprint}
-              onComplete={() => markComplete('analisis')}
-              onNext={() => navigateToStage('simpulan-wujudkan')}
-              onBackToDesign={() => navigateToStage('rancang')}
-            />
-          )}
+            {activeStage === 'analisis' && (
+              <AnalisisStage
+                budget={budget}
+                blueprint={blueprint}
+                onComplete={() => markComplete('analisis')}
+                onNext={() => navigateToStage('simpulan-wujudkan')}
+                onBackToDesign={() => navigateToStage('rancang')}
+              />
+            )}
 
-          {activeStage === 'simpulan-wujudkan' && (
-            <SimpulanWujudkanStage
-              budget={budget}
-              blueprint={blueprint}
-              problemStatement={problemStatement}
-              charter={charter}
-              onCharterChange={setCharter}
-              onComplete={() => markComplete('simpulan-wujudkan')}
-            />
-          )}
+            {activeStage === 'simpulan-wujudkan' && (
+              <SimpulanWujudkanStage
+                budget={budget}
+                blueprint={blueprint}
+                problemStatement={problemStatement}
+                charter={charter}
+                onCharterChange={setCharter}
+                onComplete={() => markComplete('simpulan-wujudkan')}
+              />
+            )}
+          </Suspense>
         </section>
       </main>
 
